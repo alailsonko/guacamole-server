@@ -64,7 +64,8 @@ guacd_LDADD =        \
 
 guacd_LDFLAGS =    \
     @PTHREAD_LIBS@ \
-    @SSL_LIBS@
+    @SSL_LIBS@     \
+    -ldl
 
 EXTRA_DIST =            \
     init.d/guacd.in          \

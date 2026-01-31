@@ -28,7 +28,6 @@
 #include "terminal/display.h"
 #include "terminal/palette.h"
 #include "terminal/select.h"
-#include "terminal/socket-hook.h"
 #include "terminal/terminal.h"
 #include "terminal/terminal-handlers.h"
 #include "terminal/terminal-priv.h"
@@ -48,6 +47,7 @@
 
 #include <guacamole/client.h>
 #include <guacamole/error.h>
+#include <guacamole/session-plugin.h>
 #include <guacamole/flag.h>
 #include <guacamole/mem.h>
 #include <guacamole/protocol.h>
@@ -466,8 +466,8 @@ guac_terminal* guac_terminal_create(guac_client* client,
     /* No typescript by default */
     term->typescript = NULL;
 
-    /* No socket hook by default */
-    term->socket_hook = NULL;
+    /* No I/O plugin manager by default */
+    term->plugin_manager = NULL;
 
     /* Init terminal lock */
     pthread_mutex_init(&(term->lock), NULL);
@@ -561,8 +561,8 @@ void guac_terminal_free(guac_terminal* term) {
     /* Close and flush any active typescript */
     guac_terminal_typescript_free(term->typescript);
 
-    /* Close and flush any active socket hook */
-    guac_terminal_socket_hook_free(term->socket_hook);
+    /* Free session plugin manager and all loaded plugins */
+    guac_session_plugin_manager_free(term->plugin_manager);
 
     /* Free scrollbar */
     guac_terminal_scrollbar_free(term->scrollbar);
@@ -819,9 +819,9 @@ void guac_terminal_commit_cursor(guac_terminal* term) {
 
 int guac_terminal_write(guac_terminal* term, const char* buffer, int length) {
 
-    /* Write output to socket hook before processing, if any */
-    if (term->socket_hook != NULL)
-        guac_terminal_socket_hook_write_output(term->socket_hook, buffer, length);
+    /* Write output to session plugins before processing, if any */
+    if (term->plugin_manager != NULL)
+        guac_session_plugin_notify_ssh_output(term->plugin_manager, buffer, length);
 
     guac_terminal_lock(term);
     for (int written = 0; written < length; written++) {
@@ -1429,9 +1429,9 @@ int guac_terminal_send_data(guac_terminal* term, const char* data, int length) {
     if (term->input_stream != NULL)
         return 0;
 
-    /* Write input to socket hook, if any */
-    if (term->socket_hook != NULL)
-        guac_terminal_socket_hook_write_input(term->socket_hook, data, length);
+    /* Write input to session plugins, if any */
+    if (term->plugin_manager != NULL)
+        guac_session_plugin_notify_ssh_input(term->plugin_manager, data, length);
 
     return guac_terminal_write_all(term->stdin_pipe_fd[1], data, length);
 
@@ -1443,9 +1443,9 @@ int guac_terminal_send_string(guac_terminal* term, const char* data) {
     if (term->input_stream != NULL)
         return 0;
 
-    /* Write input to socket hook, if any */
-    if (term->socket_hook != NULL)
-        guac_terminal_socket_hook_write_input(term->socket_hook, data, strlen(data));
+    /* Write input to session plugins, if any */
+    if (term->plugin_manager != NULL)
+        guac_session_plugin_notify_ssh_input(term->plugin_manager, data, strlen(data));
 
     return guac_terminal_write_all(term->stdin_pipe_fd[1], data, strlen(data));
 
@@ -2652,31 +2652,20 @@ int guac_terminal_create_typescript(guac_terminal* term, const char* path,
 
 }
 
-int guac_terminal_create_socket_hook(guac_terminal* term,
-        const char* input_socket_path, const char* output_socket_path) {
+void guac_terminal_set_plugin_manager(guac_terminal* term,
+        guac_session_plugin_manager* manager) {
 
-    /* Create socket hook */
-    term->socket_hook = guac_terminal_socket_hook_alloc(
-            input_socket_path, output_socket_path);
+    /* Free existing manager if any */
+    if (term->plugin_manager != NULL)
+        guac_session_plugin_manager_free(term->plugin_manager);
 
-    /* Log failure - but don't fail the connection, sockets may connect later */
-    if (term->socket_hook == NULL) {
-        guac_client_log(term->client, GUAC_LOG_WARNING, "Creation of socket "
-                "hook failed for input: %s, output: %s",
-                input_socket_path ? input_socket_path : "(none)",
-                output_socket_path ? output_socket_path : "(none)");
-        return 1;
-    }
+    term->plugin_manager = manager;
 
-    /* If socket hook was successfully created, log configuration */
-    guac_client_log(term->client, GUAC_LOG_INFO, "Terminal I/O hook "
-            "created (input_socket=%s, output_socket=%s).",
-            input_socket_path ? input_socket_path : "(none)",
-            output_socket_path ? output_socket_path : "(none)");
+}
 
-    /* Socket hook creation succeeded */
-    return 0;
-
+guac_session_plugin_manager* guac_terminal_get_plugin_manager(
+        guac_terminal* term) {
+    return term->plugin_manager;
 }
 
 /**

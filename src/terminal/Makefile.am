@@ -42,7 +42,6 @@ noinst_HEADERS =                 \
     terminal/scrollbar.h         \
     terminal/select.h            \
     terminal/selection-point.h   \
-    terminal/socket-hook.h       \
     terminal/terminal-priv.h     \
     terminal/terminal-handlers.h \
     terminal/types.h             \
@@ -63,7 +62,6 @@ libguac_terminal_la_SOURCES =   \
     scrollbar.c                 \
     select.c                    \
     selection-point.c           \
-    socket-hook.c               \
     terminal.c                  \
     terminal-handlers.c         \
     terminal-stdin-stream.c     \
@@ -84,6 +82,7 @@ libguac_terminal_la_LIBADD = \
 libguac_terminal_la_LDFLAGS = \
     -version-info 2:0:0       \
     -no-undefined             \
+    -ldl                      \
     @CAIRO_LIBS@              \
     @MATH_LIBS@               \
     @PANGO_LIBS@              \

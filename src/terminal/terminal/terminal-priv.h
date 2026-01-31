@@ -25,12 +25,12 @@
 #include "buffer.h"
 #include "display.h"
 #include "scrollbar.h"
-#include "socket-hook.h"
 #include "terminal.h"
 #include "typescript.h"
 #include "selection-point.h"
 
 #include <guacamole/flag.h>
+#include <guacamole/session-plugin.h>
 
 /**
  * The bitwise flag set on the modified flag of guac_terminal when the terminal
@@ -154,10 +154,11 @@ struct guac_terminal {
     guac_terminal_typescript* typescript;
 
     /**
-     * The currently-active socket hook for capturing terminal I/O, or NULL
-     * if no socket hook is being used for the terminal session.
+     * The session plugin manager for this terminal, or NULL if no plugin
+     * is loaded. The plugin manager handles dynamically loaded .so plugins
+     * that can intercept terminal input and output.
      */
-    guac_terminal_socket_hook* socket_hook;
+    guac_session_plugin_manager* plugin_manager;
 
     /**
      * Terminal-wide mouse cursor, synchronized across all users.

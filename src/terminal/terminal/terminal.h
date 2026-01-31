@@ -31,6 +31,7 @@
 #include <stdbool.h>
 
 #include <guacamole/client.h>
+#include <guacamole/session-plugin.h>
 #include <guacamole/stream.h>
 
 /**
@@ -1237,29 +1238,31 @@ int guac_terminal_create_typescript(guac_terminal* term, const char* path,
         const char* name, int create_path, int allow_write_existing);
 
 /**
- * Creates a socket hook that captures terminal I/O and writes it to the
- * specified Unix domain socket. The socket hook will capture both input
- * (user -> terminal) and output (terminal -> user) data based on the
- * provided flags.
- *
- * The socket hook sends data in a simple binary format with a header
- * containing the message type (I=input, O=output, S=start, E=end) and
- * the length of the following data.
+ * Sets the session plugin manager for this terminal. The plugin manager is used
+ * to load and manage dynamic session plugins (.so files) that intercept terminal
+ * input and output.
  *
  * @param term
- *     The terminal whose I/O should be captured.
+ *     The terminal to set the plugin manager for.
  *
- * @param input_socket_path
- *     The path to the Unix domain socket for input capture, or NULL to disable.
+ * @param manager
+ *     The plugin manager to use. The terminal takes ownership and will free
+ *     the manager when the terminal is destroyed.
+ */
+void guac_terminal_set_plugin_manager(guac_terminal* term,
+        guac_session_plugin_manager* manager);
+
+/**
+ * Returns the session plugin manager for this terminal, or NULL if none is set.
  *
- * @param output_socket_path
- *     The path to the Unix domain socket for output capture, or NULL to disable.
+ * @param term
+ *     The terminal to get the plugin manager from.
  *
  * @return
- *     Zero if the socket hook has been successfully created, non-zero otherwise.
+ *     The plugin manager, or NULL if none is set.
  */
-int guac_terminal_create_socket_hook(guac_terminal* term,
-        const char* input_socket_path, const char* output_socket_path);
+guac_session_plugin_manager* guac_terminal_get_plugin_manager(
+        guac_terminal* term);
 
 /**
  * Immediately applies the given color scheme to the given terminal, overriding

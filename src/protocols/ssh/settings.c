@@ -60,8 +60,7 @@ const char* GUAC_SSH_CLIENT_ARGS[] = {
     "typescript-name",
     "create-typescript-path",
     "typescript-write-existing",
-    "io-hook-input-socket",
-    "io-hook-output-socket",
+    "plugin-path",
     "recording-path",
     "recording-name",
     "recording-exclude-output",
@@ -217,16 +216,11 @@ enum SSH_ARGS_IDX {
     IDX_TYPESCRIPT_WRITE_EXISTING,
 
     /**
-     * The path to a Unix domain socket for capturing input (user -> terminal).
-     * If no input capture is desired, this should be blank.
+     * Path to a plugin shared library (.so file).
+     * The plugin is loaded via dlopen to intercept protocol I/O.
+     * Defaults to /tmp/guacd-plugin if not specified.
      */
-    IDX_IO_HOOK_INPUT_SOCKET,
-
-    /**
-     * The path to a Unix domain socket for capturing output (terminal -> user).
-     * If no output capture is desired, this should be blank.
-     */
-    IDX_IO_HOOK_OUTPUT_SOCKET,
+    IDX_PLUGIN_PATH,
 
     /**
      * The full absolute path to the directory in which screen recordings
@@ -523,15 +517,10 @@ guac_ssh_settings* guac_ssh_parse_args(guac_user* user,
         guac_user_parse_args_boolean(user, GUAC_SSH_CLIENT_ARGS, argv,
                 IDX_TYPESCRIPT_WRITE_EXISTING, false);
 
-    /* Read I/O hook input socket path (default to /tmp/guac-input.sock for testing) */
-    settings->io_hook_input_socket =
+    /* Read plugin path (.so file for I/O interception) */
+    settings->plugin_path =
         guac_user_parse_args_string(user, GUAC_SSH_CLIENT_ARGS, argv,
-                IDX_IO_HOOK_INPUT_SOCKET, "/tmp/guac-input.sock");
-
-    /* Read I/O hook output socket path (default to /tmp/guac-output.sock for testing) */
-    settings->io_hook_output_socket =
-        guac_user_parse_args_string(user, GUAC_SSH_CLIENT_ARGS, argv,
-                IDX_IO_HOOK_OUTPUT_SOCKET, "/tmp/guac-output.sock");
+                IDX_PLUGIN_PATH, "/tmp/guacd-plugin");
 
     /* Read recording path */
     settings->recording_path =
@@ -693,9 +682,8 @@ void guac_ssh_settings_free(guac_ssh_settings* settings) {
     guac_mem_free(settings->typescript_name);
     guac_mem_free(settings->typescript_path);
 
-    /* Free I/O hook settings */
-    guac_mem_free(settings->io_hook_input_socket);
-    guac_mem_free(settings->io_hook_output_socket);
+    /* Free plugin path */
+    guac_mem_free(settings->plugin_path);
 
     /* Free screen recording settings */
     guac_mem_free(settings->recording_name);

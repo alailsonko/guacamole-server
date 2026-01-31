@@ -1,0 +1,28 @@
+#
+# Dockerfile for building guacamole-server plugins
+#
+# Usage:
+#   docker build -t guac-plugin-builder -f Dockerfile.plugin .
+#   docker run --rm -v $(pwd)/build:/output guac-plugin-builder
+#
+
+FROM alpine:3.18
+
+# Install build tools (musl-dev includes pty.h, util-linux-dev provides forkpty)
+RUN apk add --no-cache gcc musl-dev util-linux-dev
+
+WORKDIR /plugin
+
+# Copy plugin source
+COPY *.c ./
+
+# Build all plugins (link with -lutil for forkpty)
+RUN mkdir -p /output && \
+    for src in *.c; do \
+        name=$(basename "$src" .c); \
+        echo "Building ${name}.so..."; \
+        gcc -shared -fPIC -O2 -Wall -o "/output/${name}.so" "$src" -lutil; \
+    done
+
+# Default command copies to output volume
+CMD ["sh", "-c", "cp /output/*.so /out/ 2>/dev/null || echo 'Mount /out to get plugin files'"]

@@ -312,8 +312,6 @@ COPY --from=guacamole-server ${PREFIX_DIR} ${PREFIX_DIR}
 # Bring runtime environment up to date and install runtime dependencies
 RUN apk add --no-cache                \
         ca-certificates               \
-        asciinema                     \
-        python3                       \
         font-noto-cjk                 \
         ghostscript                   \
         netcat-openbsd                \
@@ -340,9 +338,12 @@ RUN useradd --system --create-home --shell /sbin/nologin --uid $UID --gid $GID g
 # Run with user guacd
 USER guacd
 
+# Plugin support: Mount your plugin .so file to /tmp/guacd-plugin at runtime
+# Example: docker run -v ./my-plugin.so:/tmp/guacd-plugin:ro guacamole-server
+# Or specify a custom path via the SSH connection parameter: plugin-path
+
 # Expose the default listener port
 EXPOSE 4822
 
 COPY ./src/guacd-docker/bin/entrypoint.sh /opt/guacamole/
-COPY ./bin /opt/guacamole/bin/
 ENTRYPOINT [ "/opt/guacamole/entrypoint.sh" ]
