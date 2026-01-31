@@ -1237,6 +1237,31 @@ int guac_terminal_create_typescript(guac_terminal* term, const char* path,
         const char* name, int create_path, int allow_write_existing);
 
 /**
+ * Creates a socket hook that captures terminal I/O and writes it to the
+ * specified Unix domain socket. The socket hook will capture both input
+ * (user -> terminal) and output (terminal -> user) data based on the
+ * provided flags.
+ *
+ * The socket hook sends data in a simple binary format with a header
+ * containing the message type (I=input, O=output, S=start, E=end) and
+ * the length of the following data.
+ *
+ * @param term
+ *     The terminal whose I/O should be captured.
+ *
+ * @param input_socket_path
+ *     The path to the Unix domain socket for input capture, or NULL to disable.
+ *
+ * @param output_socket_path
+ *     The path to the Unix domain socket for output capture, or NULL to disable.
+ *
+ * @return
+ *     Zero if the socket hook has been successfully created, non-zero otherwise.
+ */
+int guac_terminal_create_socket_hook(guac_terminal* term,
+        const char* input_socket_path, const char* output_socket_path);
+
+/**
  * Immediately applies the given color scheme to the given terminal, overriding
  * the color scheme provided when the terminal was created. Valid color schemes
  * are those accepted by guac_terminal_parse_color_scheme().

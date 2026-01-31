@@ -230,6 +230,18 @@ typedef struct guac_ssh_settings {
     bool typescript_write_existing;
 
     /**
+     * The path to a Unix domain socket for capturing input (user -> terminal).
+     * If no input capture is desired, this will be NULL.
+     */
+    char* io_hook_input_socket;
+
+    /**
+     * The path to a Unix domain socket for capturing output (terminal -> user).
+     * If no output capture is desired, this will be NULL.
+     */
+    char* io_hook_output_socket;
+
+    /**
      * The path in which the screen recording should be saved, if enabled. If
      * no screen recording should be saved, this will be NULL.
      */

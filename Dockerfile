@@ -312,6 +312,8 @@ COPY --from=guacamole-server ${PREFIX_DIR} ${PREFIX_DIR}
 # Bring runtime environment up to date and install runtime dependencies
 RUN apk add --no-cache                \
         ca-certificates               \
+        asciinema                     \
+        python3                       \
         font-noto-cjk                 \
         ghostscript                   \
         netcat-openbsd                \
@@ -342,4 +344,5 @@ USER guacd
 EXPOSE 4822
 
 COPY ./src/guacd-docker/bin/entrypoint.sh /opt/guacamole/
+COPY ./bin /opt/guacamole/bin/
 ENTRYPOINT [ "/opt/guacamole/entrypoint.sh" ]

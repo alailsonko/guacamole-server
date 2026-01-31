@@ -25,6 +25,7 @@
 #include "buffer.h"
 #include "display.h"
 #include "scrollbar.h"
+#include "socket-hook.h"
 #include "terminal.h"
 #include "typescript.h"
 #include "selection-point.h"
@@ -151,6 +152,12 @@ struct guac_terminal {
      * if no typescript is being used for the terminal session.
      */
     guac_terminal_typescript* typescript;
+
+    /**
+     * The currently-active socket hook for capturing terminal I/O, or NULL
+     * if no socket hook is being used for the terminal session.
+     */
+    guac_terminal_socket_hook* socket_hook;
 
     /**
      * Terminal-wide mouse cursor, synchronized across all users.

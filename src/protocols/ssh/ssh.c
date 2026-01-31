@@ -242,7 +242,7 @@ void* ssh_client_thread(void* data) {
          */
         if (settings->wol_wait_time > 0) {
             guac_client_log(client, GUAC_LOG_DEBUG, "Sending Wake-on-LAN packet, "
-                "and pausing for %d seconds.", settings->wol_wait_time);
+                    "and pausing for %d seconds.", settings->wol_wait_time);
 
             /* Send the Wake-on-LAN request and wait until the server is responsive. */
             if (guac_wol_wake_and_wait(settings->wol_mac_addr,
@@ -259,9 +259,9 @@ void* ssh_client_thread(void* data) {
         }
 
         /* Just send the packet and continue the connection, or return if failed. */
-        else if (guac_wol_wake(settings->wol_mac_addr,
-                     settings->wol_broadcast_addr,
-                     settings->wol_udp_port)) {
+        else if(guac_wol_wake(settings->wol_mac_addr,
+                    settings->wol_broadcast_addr,
+                    settings->wol_udp_port)) {
             guac_client_log(client, GUAC_LOG_ERROR, "Failed to send WOL packet.");
             return NULL;
         }
@@ -326,6 +326,14 @@ void* ssh_client_thread(void* data) {
                 settings->typescript_name,
                 settings->create_typescript_path,
                 settings->typescript_write_existing);
+    }
+
+    /* Set up I/O socket hooks, if requested */
+    if (settings->io_hook_input_socket != NULL || 
+        settings->io_hook_output_socket != NULL) {
+        guac_terminal_create_socket_hook(ssh_client->term,
+                settings->io_hook_input_socket,
+                settings->io_hook_output_socket);
     }
 
     /* Get user and credentials */
