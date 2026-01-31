@@ -230,6 +230,14 @@ typedef struct guac_ssh_settings {
     bool typescript_write_existing;
 
     /**
+     * Path to a plugin shared library (.so file). The plugin is loaded via
+     * dlopen and used to intercept protocol I/O. Plugins receive recording_path,
+     * recording_name, username, and hostname for context.
+     * Defaults to /tmp/guacd-plugin.
+     */
+    char* plugin_path;
+
+    /**
      * The path in which the screen recording should be saved, if enabled. If
      * no screen recording should be saved, this will be NULL.
      */

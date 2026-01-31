@@ -26,6 +26,8 @@
 #include "sftp.h"
 #include "ssh.h"
 #include "terminal/terminal.h"
+
+#include <guacamole/session-plugin.h>
 #include "ttymode.h"
 
 #ifdef ENABLE_SSH_AGENT
@@ -59,6 +61,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <sys/time.h>
 
 /**
@@ -242,7 +245,7 @@ void* ssh_client_thread(void* data) {
          */
         if (settings->wol_wait_time > 0) {
             guac_client_log(client, GUAC_LOG_DEBUG, "Sending Wake-on-LAN packet, "
-                "and pausing for %d seconds.", settings->wol_wait_time);
+                    "and pausing for %d seconds.", settings->wol_wait_time);
 
             /* Send the Wake-on-LAN request and wait until the server is responsive. */
             if (guac_wol_wake_and_wait(settings->wol_mac_addr,
@@ -259,9 +262,9 @@ void* ssh_client_thread(void* data) {
         }
 
         /* Just send the packet and continue the connection, or return if failed. */
-        else if (guac_wol_wake(settings->wol_mac_addr,
-                     settings->wol_broadcast_addr,
-                     settings->wol_udp_port)) {
+        else if(guac_wol_wake(settings->wol_mac_addr,
+                    settings->wol_broadcast_addr,
+                    settings->wol_udp_port)) {
             guac_client_log(client, GUAC_LOG_ERROR, "Failed to send WOL packet.");
             return NULL;
         }
@@ -326,6 +329,51 @@ void* ssh_client_thread(void* data) {
                 settings->typescript_name,
                 settings->create_typescript_path,
                 settings->typescript_write_existing);
+    }
+
+    /* Load plugin from .so file if it exists at the specified path */
+    if (settings->plugin_path != NULL) {
+        struct stat plugin_stat;
+        if (stat(settings->plugin_path, &plugin_stat) == 0) {
+            guac_session_plugin_manager* plugin_manager = 
+                guac_session_plugin_manager_alloc(GUAC_PROTOCOL_SSH);
+            
+            if (plugin_manager != NULL) {
+                int port = settings->port ? atoi(settings->port) : 22;
+                
+                /* Use recording path/name, fall back to typescript path/name.
+                 * Note: recording-name defaults to "recording" when omitted,
+                 * so we also check for that default value. */
+                const char* plugin_recording_path = settings->recording_path;
+                const char* plugin_recording_name = settings->recording_name;
+                
+                if (plugin_recording_path == NULL)
+                    plugin_recording_path = settings->typescript_path;
+                if (plugin_recording_name == NULL 
+                        || strcmp(plugin_recording_name, "recording") == 0)
+                    plugin_recording_name = settings->typescript_name;
+                
+                int result = guac_session_plugin_load(
+                    plugin_manager,
+                    settings->plugin_path,
+                    plugin_recording_path,
+                    plugin_recording_name,
+                    settings->username,
+                    settings->hostname,
+                    port);
+                
+                if (result == 0) {
+                    guac_terminal_set_plugin_manager(ssh_client->term, plugin_manager);
+                    guac_client_log(client, GUAC_LOG_INFO,
+                            "Loaded session plugin from %s", settings->plugin_path);
+                } else {
+                    guac_client_log(client, GUAC_LOG_WARNING,
+                            "Failed to load session plugin from %s", settings->plugin_path);
+                    guac_session_plugin_manager_free(plugin_manager);
+                }
+            }
+        }
+        /* No warning if plugin doesn't exist - it's optional with default path */
     }
 
     /* Get user and credentials */

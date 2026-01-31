@@ -30,6 +30,7 @@
 #include "selection-point.h"
 
 #include <guacamole/flag.h>
+#include <guacamole/session-plugin.h>
 
 /**
  * The bitwise flag set on the modified flag of guac_terminal when the terminal
@@ -151,6 +152,13 @@ struct guac_terminal {
      * if no typescript is being used for the terminal session.
      */
     guac_terminal_typescript* typescript;
+
+    /**
+     * The session plugin manager for this terminal, or NULL if no plugin
+     * is loaded. The plugin manager handles dynamically loaded .so plugins
+     * that can intercept terminal input and output.
+     */
+    guac_session_plugin_manager* plugin_manager;
 
     /**
      * Terminal-wide mouse cursor, synchronized across all users.

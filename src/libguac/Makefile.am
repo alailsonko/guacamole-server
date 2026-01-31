@@ -96,6 +96,7 @@ libguacinc_HEADERS =                  \
     guacamole/user-constants.h        \
     guacamole/user-fntypes.h          \
     guacamole/user-types.h            \
+    guacamole/session-plugin.h        \
     guacamole/wol.h                   \
     guacamole/wol-constants.h
 
@@ -171,6 +172,7 @@ libguac_la_SOURCES =          \
     user.c                    \
     user-handlers.c           \
     user-handshake.c          \
+    session-plugin.c          \
     wait-fd.c	              \
     wol.c
 

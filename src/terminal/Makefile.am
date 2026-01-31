@@ -80,8 +80,9 @@ libguac_terminal_la_LIBADD = \
     @LIBGUAC_LTLIB@
 
 libguac_terminal_la_LDFLAGS = \
-    -version-info 2:1:0       \
+    -version-info 2:0:0       \
     -no-undefined             \
+    -ldl                      \
     @CAIRO_LIBS@              \
     @MATH_LIBS@               \
     @PANGO_LIBS@              \

@@ -31,6 +31,7 @@
 #include <stdbool.h>
 
 #include <guacamole/client.h>
+#include <guacamole/session-plugin.h>
 #include <guacamole/stream.h>
 
 /**
@@ -1235,6 +1236,33 @@ void guac_terminal_remove_user(guac_terminal* terminal, guac_user* user);
  */
 int guac_terminal_create_typescript(guac_terminal* term, const char* path,
         const char* name, int create_path, int allow_write_existing);
+
+/**
+ * Sets the session plugin manager for this terminal. The plugin manager is used
+ * to load and manage dynamic session plugins (.so files) that intercept terminal
+ * input and output.
+ *
+ * @param term
+ *     The terminal to set the plugin manager for.
+ *
+ * @param manager
+ *     The plugin manager to use. The terminal takes ownership and will free
+ *     the manager when the terminal is destroyed.
+ */
+void guac_terminal_set_plugin_manager(guac_terminal* term,
+        guac_session_plugin_manager* manager);
+
+/**
+ * Returns the session plugin manager for this terminal, or NULL if none is set.
+ *
+ * @param term
+ *     The terminal to get the plugin manager from.
+ *
+ * @return
+ *     The plugin manager, or NULL if none is set.
+ */
+guac_session_plugin_manager* guac_terminal_get_plugin_manager(
+        guac_terminal* term);
 
 /**
  * Immediately applies the given color scheme to the given terminal, overriding

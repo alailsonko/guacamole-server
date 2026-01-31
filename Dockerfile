@@ -338,6 +338,10 @@ RUN useradd --system --create-home --shell /sbin/nologin --uid $UID --gid $GID g
 # Run with user guacd
 USER guacd
 
+# Plugin support: Mount your plugin .so file to /tmp/guacd-plugin at runtime
+# Example: docker run -v ./my-plugin.so:/tmp/guacd-plugin:ro guacamole-server
+# Or specify a custom path via the SSH connection parameter: plugin-path
+
 # Expose the default listener port
 EXPOSE 4822
 

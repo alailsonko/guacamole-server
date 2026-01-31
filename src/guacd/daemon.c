@@ -32,6 +32,7 @@
 #include <openssl/ssl.h>
 #endif
 
+#include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <libgen.h>
@@ -351,6 +352,46 @@ int main(int argc, char* argv[]) {
 
     /* Log start */
     guacd_log(GUAC_LOG_INFO, "Guacamole proxy daemon (guacd) version " VERSION " started");
+
+    /* Check if default plugin exists and is valid */
+    {
+        const char* default_plugin_path = "/tmp/guacd-plugin";
+        struct stat plugin_stat;
+        
+        if (stat(default_plugin_path, &plugin_stat) == 0) {
+            /* Plugin file exists, try to load and validate it */
+            void* handle = dlopen(default_plugin_path, RTLD_NOW | RTLD_LOCAL);
+            if (handle != NULL) {
+                /* Look for the entry point */
+                void* entry_sym = dlsym(handle, "guac_session_plugin_entry");
+                if (entry_sym != NULL) {
+                    /* Call entry point to get plugin info - use union to avoid pedantic warning */
+                    typedef struct { const char* name; const char* version; int api_version; } plugin_info;
+                    typedef plugin_info* (*entry_fn_type)(void);
+                    union { void* sym; entry_fn_type fn; } entry;
+                    entry.sym = entry_sym;
+                    plugin_info* info = entry.fn();
+                    if (info != NULL) {
+                        guacd_log(GUAC_LOG_INFO, "Plugin registered: %s v%s (API v%d)",
+                                info->name ? info->name : "unknown",
+                                info->version ? info->version : "unknown",
+                                info->api_version);
+                    } else {
+                        guacd_log(GUAC_LOG_WARNING, "Plugin at %s returned NULL info", default_plugin_path);
+                    }
+                } else {
+                    guacd_log(GUAC_LOG_WARNING, "Plugin at %s has no entry point: %s", 
+                            default_plugin_path, dlerror());
+                }
+                dlclose(handle);
+            } else {
+                guacd_log(GUAC_LOG_WARNING, "Failed to load plugin at %s: %s", 
+                        default_plugin_path, dlerror());
+            }
+        } else {
+            guacd_log(GUAC_LOG_DEBUG, "No plugin found at %s", default_plugin_path);
+        }
+    }
 
     /* Get addresses for binding */
     if ((retval = getaddrinfo(config->bind_host, config->bind_port,

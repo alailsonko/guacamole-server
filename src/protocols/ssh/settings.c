@@ -27,11 +27,9 @@
 #include "terminal/terminal.h"
 
 #include <guacamole/mem.h>
-#include <guacamole/string.h>
 #include <guacamole/user.h>
 #include <guacamole/wol-constants.h>
 
-#include <limits.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
@@ -62,6 +60,7 @@ const char* GUAC_SSH_CLIENT_ARGS[] = {
     "typescript-name",
     "create-typescript-path",
     "typescript-write-existing",
+    "plugin-path",
     "recording-path",
     "recording-name",
     "recording-exclude-output",
@@ -215,6 +214,13 @@ enum SSH_ARGS_IDX {
      * typescript. Disabled by default.
      */
     IDX_TYPESCRIPT_WRITE_EXISTING,
+
+    /**
+     * Path to a plugin shared library (.so file).
+     * The plugin is loaded via dlopen to intercept protocol I/O.
+     * Defaults to /tmp/guacd-plugin if not specified.
+     */
+    IDX_PLUGIN_PATH,
 
     /**
      * The full absolute path to the directory in which screen recordings
@@ -473,8 +479,8 @@ guac_ssh_settings* guac_ssh_parse_args(guac_user* user,
 
     /* Read port */
     settings->port =
-        guac_user_parse_args_int_string_bounded(user, GUAC_SSH_CLIENT_ARGS, argv,
-                IDX_PORT, GUAC_SSH_DEFAULT_PORT, GUAC_ITOA_USHORT_MIN, GUAC_ITOA_USHORT_MAX);
+        guac_user_parse_args_string(user, GUAC_SSH_CLIENT_ARGS, argv,
+                IDX_PORT, GUAC_SSH_DEFAULT_PORT);
 
     /* Parse the timeout value. */
     settings->timeout =
@@ -510,6 +516,11 @@ guac_ssh_settings* guac_ssh_parse_args(guac_user* user,
     settings->typescript_write_existing =
         guac_user_parse_args_boolean(user, GUAC_SSH_CLIENT_ARGS, argv,
                 IDX_TYPESCRIPT_WRITE_EXISTING, false);
+
+    /* Read plugin path (.so file for I/O interception) */
+    settings->plugin_path =
+        guac_user_parse_args_string(user, GUAC_SSH_CLIENT_ARGS, argv,
+                IDX_PLUGIN_PATH, "/tmp/guacd-plugin");
 
     /* Read recording path */
     settings->recording_path =
@@ -629,8 +640,8 @@ guac_ssh_settings* guac_ssh_parse_args(guac_user* user,
                 IDX_WOL_BROADCAST_ADDR, GUAC_WOL_LOCAL_IPV4_BROADCAST);
         
         settings->wol_udp_port = (unsigned short)
-            guac_user_parse_args_int_bounded(user, GUAC_SSH_CLIENT_ARGS, argv,
-                IDX_WOL_UDP_PORT, GUAC_WOL_PORT, GUAC_ITOA_USHORT_MIN, GUAC_ITOA_USHORT_MAX);
+            guac_user_parse_args_int(user, GUAC_SSH_CLIENT_ARGS, argv,
+                IDX_WOL_UDP_PORT, GUAC_WOL_PORT);
         
         settings->wol_wait_time =
             guac_user_parse_args_int(user, GUAC_SSH_CLIENT_ARGS, argv,
@@ -670,6 +681,9 @@ void guac_ssh_settings_free(guac_ssh_settings* settings) {
     /* Free typescript settings */
     guac_mem_free(settings->typescript_name);
     guac_mem_free(settings->typescript_path);
+
+    /* Free plugin path */
+    guac_mem_free(settings->plugin_path);
 
     /* Free screen recording settings */
     guac_mem_free(settings->recording_name);
